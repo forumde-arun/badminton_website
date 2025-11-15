@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Badminton Scoring Application</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: Arial;
+    background: #f0f4ff;
+  }
+
+  /* Logos */
+  #leftLogo, #rightLogo {
+    position: fixed;
+    top: 10px;
+    width: 220px;
+    height: auto;
+    z-index: 1000;
+  }
+  #leftLogo { left: 10px; }
+  #rightLogo { right: 10px; }
+
+  /* Main content */
+  #mainContent {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    height: calc(100vh - 50px); /* leave space for footer */
+    box-sizing: border-box;
+  }
+
+  #leftImage {
+    width: 40%;
+    max-width: 400px;
+    border-radius: 12px;
+    object-fit: cover;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  }
+
+  #rightSection {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 500px;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 0 10px #ccc;
+    text-align: center;
+  }
+
+  .hidden { display: none; }
+
+  input[type=text], input[type=number], select {
+    padding: 10px;
+    width: 90%;
+    margin: 6px 0;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 15px;
+  }
+
+  button {
+    padding: 10px 16px;
+    margin: 6px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+  }
+
+  button:hover { filter: brightness(0.95); }
+
+  .scoreBox {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .playerCard {
+    flex: 1;
+    background: #eef6ff;
+    padding: 10px;
+    border-radius: 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 120px;
+  }
+
+  .bigScore {
+    font-size: 40px;
+    font-weight: 700;
+    margin: 8px 0;
+  }
+
+  .endBtn { background: #e53935 !important; color: white; }
+
+  #timerDisplay { font-weight: bold; font-size: 38px; margin-top: 6px; }
+
+  #winnerPopup {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+  }
+
+  #winnerBox {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+
+  #winnerBox h2 { color: #1b5e20; margin-bottom: 6px; }
+  #winnerBox p { margin-top: 6px; color: #333; }
+
+  /* Footer */
+  footer {
+    width: 100%;
+    background: #007bff;
+    color: white;
+    padding: 12px 0;
+    text-align: center;
+    font-size: 14px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+  }
+
+  footer .marquee {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  footer .marquee span {
+    display: inline-block;
+    padding-left: 100%;
+    animation: scrollFooter 15s linear infinite;
+  }
+
+  @keyframes scrollFooter {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+
+  footer span { font-weight: bold; color: #ffe600; }
+</style>
+</head>
+<body>
+
+<!-- Logos -->
+<img id="leftLogo" src="https://i.ibb.co/qMyD5Jyt/gbd.png" alt="GBDRIFT Logo">
+<img id="rightLogo" src="https://i.ibb.co/tw1LK9Hg/fde-new-white-logo.jpg" alt="ForumDE Logo">
+
+<div id="mainContent">
+  <img id="leftImage" src="https://i.ibb.co/nqy16y9p/badminton1.png" alt="Badminton">
+
+  <div id="rightSection">
+    <!-- Setup Screen -->
+    <div id="setupScreen" class="container">
+      <h2>🏸 Badmin Championship League - ORN</h2>
+      <h3>Match Number</h3>
+      <input type="number" id="matchNumber" placeholder="Match Number">
+      <h3>Select Match Type</h3>
+      <select id="matchType">
+        <option value="Men Singles">Men Singles</option>
+        <option value="Women Singles">Women Singles</option>
+        <option value="Men Doubles">Men Doubles</option>
+        <option value="Women Doubles">Women Doubles</option>
+        <option value="Mixed Doubles">Mixed Doubles</option>
+      </select>
+      <h3>Team A Players</h3>
+      <div id="teamAInputs"><input type="text" id="teamA1" placeholder="Player 1"></div>
+      <h3>Team B Players</h3>
+      <div id="teamBInputs"><input type="text" id="teamB1" placeholder="Player 1"></div>
+      <div>
+        <button onclick="startMatch()">Start Match</button>
+        <button id="resumeBtn" style="display:none;" onclick="resumeMatch()">Resume Match</button>
+      </div>
+    </div>
+
+    <!-- Score Screen -->
+    <div id="scoreScreen" class="container hidden">
+      <h2 id="matchTitle">Match</h2>
+      <h3 id="matchNumberLabel">Match Number: -</h3>
+      <h3 id="timerDisplay">Time: 00:00</h3>
+      <div class="scoreBox">
+        <div class="playerCard">
+          <h3 id="teamALabel">Team A</h3>
+          <div id="scoreA" class="bigScore">0</div>
+          <button onclick="addScore('A')">+1</button>
+        </div>
+        <div class="playerCard">
+          <h3 id="teamBLabel">Team B</h3>
+          <div id="scoreB" class="bigScore">0</div>
+          <button onclick="addScore('B')">+1</button>
+        </div>
+      </div>
+      <div><button class="endBtn" onclick="endMatch()">End Match</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Winner Popup -->
+<div id="winnerPopup">
+  <div id="winnerBox">
+    <h2 id="winnerMessage"></h2>
+    <p id="winnerScore"></p>
+    <div><button onclick="closePopup()">OK</button></div>
+  </div>
+</div>
+
+<!-- Footer -->
+<!-- <footer>
+  <div class="marquee">
+    <span>Powered By <strong>ForumDE</strong> & <strong>GBDRIFT Technology</strong></span>
+  </div>
+</footer> -->
+
+<footer>
+  <div class="marquee">
+    <span style="font-size: 20px;">Powered By <strong>ForumDE</strong> & <strong>GBDRIFT Technology</strong> | Website- https://forumde.in/</span>
+  </div>
+</footer>
+
+<script>
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbwmCBiLbGOqv1kFX1grcaNch8qibtEc3vhlF_M1JX2D9fj-HPFqXhkcpL_OBpLynBHe/exec";
+
+let timerInterval, startTime=0;
+
+updatePlayerInputs();
+const resumeBtn=document.getElementById('resumeBtn');
+if(localStorage.getItem('currentMatch')) resumeBtn.style.display='inline-block';
+document.getElementById("matchType").addEventListener("change", updatePlayerInputs);
+
+function updatePlayerInputs() {
+  const type=document.getElementById("matchType").value;
+  const isDoubles=type.includes("Doubles");
+  const teamA=document.getElementById("teamAInputs");
+  const teamB=document.getElementById("teamBInputs");
+  teamA.innerHTML=isDoubles?`<input type="text" id="teamA1" placeholder="Player 1"><input type="text" id="teamA2" placeholder="Player 2">`:`<input type="text" id="teamA1" placeholder="Player Name">`;
+  teamB.innerHTML=isDoubles?`<input type="text" id="teamB1" placeholder="Player 1"><input type="text" id="teamB2" placeholder="Player 2">`:`<input type="text" id="teamB1" placeholder="Player Name">`;
+}
+
+function startMatch() {
+  const matchNumber=document.getElementById("matchNumber").value.trim();
+  const type=document.getElementById("matchType").value;
+  const isDoubles=type.includes("Doubles");
+  const teamA1=document.getElementById("teamA1")?.value.trim();
+  const teamA2=isDoubles?document.getElementById("teamA2")?.value.trim():'';  
+  const teamB1=document.getElementById("teamB1")?.value.trim();
+  const teamB2=isDoubles?document.getElementById("teamB2")?.value.trim():'';  
+  if(!matchNumber || !teamA1 || !teamB1){ alert("Fill match number & player names"); return; }
+  const teamA=isDoubles?`${teamA1} & ${teamA2}`:teamA1;
+  const teamB=isDoubles?`${teamB1} & ${teamB2}`:teamB1;
+  const matchData={matchNumber,type,teamA,teamB,scoreA:0,scoreB:0};
+  localStorage.setItem("currentMatch",JSON.stringify(matchData));
+  showScoreScreen(); loadSavedMatch(); startTimer();
+}
+
+function resumeMatch(){if(localStorage.getItem('currentMatch')){showScoreScreen(); loadSavedMatch(); startTimer();} else alert('No saved match.');}
+function showScoreScreen(){document.getElementById('setupScreen').classList.add('hidden'); document.getElementById('scoreScreen').classList.remove('hidden'); resumeBtn.style.display='none';}
+function showSetupScreen(){document.getElementById('setupScreen').classList.remove('hidden'); document.getElementById('scoreScreen').classList.add('hidden'); resumeBtn.style.display=localStorage.getItem('currentMatch')?'inline-block':'none';}
+
+function loadSavedMatch(){
+  const data=JSON.parse(localStorage.getItem("currentMatch")); if(!data) return;
+  document.getElementById("matchTitle").innerText=data.type;
+  document.getElementById("matchNumberLabel").innerText="Match Number: "+data.matchNumber;
+  document.getElementById("teamALabel").innerText=data.teamA;
+  document.getElementById("teamBLabel").innerText=data.teamB;
+  document.getElementById("scoreA").innerText=data.scoreA;
+  document.getElementById("scoreB").innerText=data.scoreB;
+}
+
+function addScore(team){
+  const raw=localStorage.getItem("currentMatch"); if(!raw){alert('No active match'); return;}
+  const data=JSON.parse(raw);
+  if(team==="A") data.scoreA++; else data.scoreB++;
+  localStorage.setItem("currentMatch",JSON.stringify(data));
+  loadSavedMatch();
+}
+
+function startTimer(){
+  startTime=Date.now();
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    const elapsed=Date.now()-startTime;
+    const minutes=Math.floor(elapsed/60000);
+    const seconds=Math.floor((elapsed%60000)/1000);
+    document.getElementById('timerDisplay').innerText=`Time: ${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+  },1000);
+}
+
+function stopTimer(){ clearInterval(timerInterval); }
+
+async function endMatch(){
+  stopTimer();
+  const raw=localStorage.getItem("currentMatch"); if(!raw) return;
+  const data=JSON.parse(raw);
+  let winner=""; if(data.scoreA>data.scoreB) winner=data.teamA; else if(data.scoreB>data.scoreA) winner=data.teamB; else winner="Match Tied!";
+  document.getElementById("winnerMessage").innerText=winner==="Match Tied!"?"It's a Tie!":`🏆 Congratulations ${winner}!`;
+  document.getElementById("winnerScore").innerText=`${data.teamA}: ${data.scoreA}  |  ${data.teamB}: ${data.scoreB}`;
+  document.getElementById('winnerPopup').style.display='flex';
+
+  // send to Google Sheet
+  data.winner = winner;
+  data.timePlayed = document.getElementById('timerDisplay').innerText.replace('Time: ','');
+  try { await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(data)}); } catch(err){ console.error(err); }
+}
+
+function closePopup(){
+  localStorage.removeItem('currentMatch');
+  document.getElementById('winnerPopup').style.display='none';
+  updatePlayerInputs(); showSetupScreen();
+  document.getElementById('matchNumber').value=''; document.getElementById('teamA1').value=''; if(document.getElementById('teamA2')) document.getElementById('teamA2').value='';
+  document.getElementById('teamB1').value=''; if(document.getElementById('teamB2')) document.getElementById('teamB2').value='';
+  document.getElementById('scoreA').innerText='0'; document.getElementById('scoreB').innerText='0';
+  document.getElementById('timerDisplay').innerText='Time: 00:00';
+}
+
+window.onload=function(){ showSetupScreen(); if(localStorage.getItem('currentMatch')) resumeBtn.style.display='inline-block'; }
+</script>
+
+</body>
+</html>
